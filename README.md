@@ -4,55 +4,65 @@
 
 # Awaaz
 
-**Type something, pick a voice, hear it.** Text to speech on a retro recording deck. Voices by ElevenLabs.
+**Write it down. Press record.**<br>
+Text to speech on a retro recording deck, in Hindi and English.
 
-[**Live demo**](https://getawaaz.vercel.app)
+[**Try it live →**](https://getawaaz.vercel.app)
 
-![Dark theme](docs/dark.png)
+![Awaaz, light theme](docs/light.png)
 
 </div>
 
-## Features
+## What it does
 
-- Cassette deck with spinning reels
-- Fifteen voices on radio-style keys, six of them Hindi
-- Stability, style and speed on mixer faders
-- A short start-up sound, with an off switch
-- Visitor counter
-- English, हिंदी and Hinglish interface
-- A pre-recorded sample for every voice, free to play
-- Share a recording with a link, saved for 7 days
-- Repeat requests are answered from the saved copy, so they cost no credits
-- Optional AI script writer using Gemini (needs `GEMINI_API_KEY`)
-- Tape-key click sounds
-- Two-voice conversations
-- One-tap moods: Story, News, Ad
-- Save a recording as a vertical video with spinning reels
-- A new AI-written line every day
-- Password-protected stats page at `/admin`
-- English, Hindi and other languages through `eleven_multilingual_v2`
-- One-click sample texts
-- Play, seek and download the MP3
+**Voices**
+- 15 voices: 6 Hindi, 9 English
+- A free pre-recorded sample for every voice
+- Two-voice conversations with `A:` and `B:` lines
+- Moods (Story, News, Ad) and mixer faders for stability, style and speed
+
+**Writing**
+- AI script writer: give a topic, get a script
+- A new line of the day, in each language
+
+**Sharing**
+- Save as MP3, or as a vertical video with spinning reels
+- Share a recording with a link that works for 7 days
+
+**Interface**
+- English, हिंदी and Hinglish
+- Cassette deck with spinning reels, tape-key clicks and a start-up sound you can switch off
 - Light and dark themes
-- The API key stays on the server
+- Visitor counter and a password-protected stats page at `/admin`
 
-## Light theme
+## Dark theme
 
-![Light theme](docs/light.png)
+![Awaaz, dark theme](docs/dark.png)
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  A[Browser] -->|text + voice settings| B[Next.js API route]
-  B -->|API key| C[ElevenLabs]
-  C -->|MP3| B
-  B -->|audio| A
+  B[Browser] -->|script, voice, settings| S[Next.js API routes]
+  S <-->|saved takes, limits, counts| R[(Redis)]
+  S -->|speech| E[ElevenLabs]
+  S -->|scripts| G[Gemini]
 ```
 
-The API route protects the key's credits: 2 recordings per IP and 20 for the whole site every 24 hours
-(counted in Redis, IPs stored only as hashes), 500 characters per request, known voices only, and settings
-clamped to valid ranges. A failed recording does not count.
+## Keeping a public demo affordable
+
+Every recording costs credits, so the server guards them:
+
+| Guard | Setting |
+|---|---|
+| Per IP | 2 recordings every 24 hours |
+| Whole site | 20 recordings every 24 hours |
+| Script writer | 3 per IP, 30 for the site |
+| Length | 500 characters, at most 6 turns |
+| Repeat requests | answered from the saved copy, no credits used |
+
+Counting happens in Redis, IP addresses are stored only as hashes, and a failed recording is not counted.
+The numbers live in [`constants/limits.ts`](constants/limits.ts).
 
 ## Run it locally
 
@@ -60,23 +70,35 @@ clamped to valid ranges. A failed recording does not count.
 git clone https://github.com/heymundraa/awaaz.git
 cd awaaz
 npm install
-cp .env.example .env   # add your ELEVENLABS_API_KEY
+cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000. Get a key at [elevenlabs.io](https://elevenlabs.io/).
+Open http://localhost:3000.
+
+| Variable | Needed for | Where to get it |
+|---|---|---|
+| `ELEVENLABS_API_KEY` | speech (required) | [elevenlabs.io](https://elevenlabs.io/) |
+| `GEMINI_API_KEY` | script writer and line of the day | [Google AI Studio](https://aistudio.google.com/apikey) |
+| `ADMIN_KEY` | `/admin` | any long random string |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | limits, saved takes, sharing, counter | Upstash Redis |
+
+`.env` files are ignored by git. Never commit a key.
+
+The Hindi voices come from the ElevenLabs voice library and need a paid plan.
 
 ## Deploy
 
-Import the repo in [Vercel](https://vercel.com/new) and add `ELEVENLABS_API_KEY` under Environment Variables.
+Import the repo in [Vercel](https://vercel.com/new), add the variables above, and connect an Upstash Redis store.
+Without Redis the deployed app refuses to record, so credits cannot be drained.
 
 ## Built with
 
-Next.js, React, TypeScript, Tailwind CSS and the ElevenLabs JavaScript SDK.
+Next.js, React, TypeScript, Tailwind CSS, ElevenLabs, Gemini and Upstash Redis.
 
 ## Credits
 
-Started from an ElevenLabs text-to-speech example app. The interface and API protections were reworked here.
+Started from an ElevenLabs text-to-speech example app. The interface, limits, saved takes, languages, conversations and video export were built on top.
 
 ---
 
