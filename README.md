@@ -1,0 +1,66 @@
+<div align="center">
+
+# 🎙️ Text to Speech
+
+**Type something, pick a voice, hear it.** A glass and 3D interface on top of ElevenLabs.
+
+[**Live demo**](https://elevenlabs-text-to-speech.vercel.app)
+
+![Dark theme](docs/dark.png)
+
+</div>
+
+## Features
+
+- Nine voices, picked from 3D cards
+- Stability, style and speed controls
+- English, Hindi and other languages through `eleven_multilingual_v2`
+- One-click sample texts
+- Play, seek and download the MP3
+- Light and dark themes
+- The API key stays on the server
+
+## Light theme
+
+![Light theme](docs/light.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Browser] -->|text + voice settings| B[Next.js API route]
+  B -->|API key| C[ElevenLabs]
+  C -->|MP3| B
+  B -->|audio| A
+```
+
+The API route protects the key's quota: 500 characters per request, 5 requests per 10 minutes per IP
+(counted in memory, per server instance), known voices only, and settings clamped to valid ranges.
+
+## Run it locally
+
+```bash
+git clone https://github.com/heymundraa/elevenlabs-text-to-speech.git
+cd elevenlabs-text-to-speech
+npm install
+cp .env.example .env   # add your ELEVENLABS_API_KEY
+npm run dev
+```
+
+Open http://localhost:3000. Get a key at [elevenlabs.io](https://elevenlabs.io/).
+
+## Deploy
+
+Import the repo in [Vercel](https://vercel.com/new) and add `ELEVENLABS_API_KEY` under Environment Variables.
+
+## Built with
+
+Next.js, React, TypeScript, Tailwind CSS and the ElevenLabs JavaScript SDK.
+
+## Credits
+
+Started from an ElevenLabs text-to-speech example app. The interface and API protections were reworked here.
+
+---
+
+If this was useful, a ⭐ helps other people find it.
