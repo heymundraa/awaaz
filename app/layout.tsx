@@ -20,6 +20,9 @@ const display = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://getawaaz.vercel.app"),
+  openGraph: { siteName: "Awaaz", type: "website" },
+  twitter: { card: "summary_large_image" },
   title: "Awaaz | Text to Speech",
   description: "Type something, pick a voice, hear it. Text to speech with voices by ElevenLabs.",
 };

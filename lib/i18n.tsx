@@ -15,6 +15,10 @@ const en = {
   limitTitle: 'Today’s limit is over', limitText: 'Come back tomorrow! Next chance in:', okay: 'Okay',
   topic: 'Topic, for example: a monsoon evening', write: 'Write with AI', writing: 'Writing…', writeFailed: 'Could not write a script. Please try again.',
   voicesBy: 'Voices by', kept: 'Recordings are saved for 7 days.',
+  twoVoices: 'Two voices', second: 'Second voice (B)', twoHint: 'Start lines with A: or B:, up to 6 turns.', tooMany: 'Use at most 6 turns in a conversation.',
+  moods: 'Mood', calm: 'Story', news: 'News', ad: 'Ad', video: 'Video', filming: 'Making video…', videoFailed: 'This browser cannot make the video.',
+  daily: 'Line of the day', use: 'Use it',
+  dialogueSample: 'A: Did you hear the new machine can talk?\nB: Talk? It will not stop talking!\nA: Then press record before it starts again.',
   samples: [
     'The lighthouse had been dark for forty years. Tonight, at exactly nine, its lamp turned on by itself.',
     'Meet your new assistant. Type anything, pick a voice, and hear it in seconds.',
@@ -36,6 +40,10 @@ const hi: Text = {
   limitTitle: 'आज की सीमा खत्म हो गई', limitText: 'कल आइए! अगला मौका इतनी देर में:', okay: 'ठीक है',
   topic: 'विषय, जैसे: बारिश की एक शाम', write: 'AI से लिखवाएँ', writing: 'लिख रहा है…', writeFailed: 'स्क्रिप्ट नहीं बन पाई। दोबारा कोशिश करें।',
   voicesBy: 'आवाज़ें:', kept: 'रिकॉर्डिंग 7 दिन तक सेव रहती है।',
+  twoVoices: 'दो आवाज़ें', second: 'दूसरी आवाज़ (B)', twoHint: 'हर लाइन A: या B: से शुरू करें, ज़्यादा से ज़्यादा 6 बारी।', tooMany: 'बातचीत में ज़्यादा से ज़्यादा 6 बारी रखें।',
+  moods: 'मूड', calm: 'कहानी', news: 'समाचार', ad: 'विज्ञापन', video: 'वीडियो', filming: 'वीडियो बन रहा है…', videoFailed: 'इस ब्राउज़र में वीडियो नहीं बन सकता।',
+  daily: 'आज की लाइन', use: 'इस्तेमाल करें',
+  dialogueSample: 'A: सुना है ये मशीन बोलती भी है?\nB: बोलती है? चुप ही नहीं होती!\nA: तो इससे पहले कि फिर शुरू हो, रिकॉर्ड दबा दो।',
   samples: [
     'लाइटहाउस चालीस साल से अँधेरे में था। आज रात, ठीक नौ बजे, उसकी बत्ती अपने आप जल उठी।',
     'मिलिए अपने नए साथी से। कुछ भी लिखिए, आवाज़ चुनिए, और पल भर में सुनिए।',
@@ -55,6 +63,10 @@ const hinglish: Text = {
   limitTitle: 'Aaj ki limit khatam ho gayi', limitText: 'Kal aana! Agla chance itni der mein:', okay: 'Theek hai',
   topic: 'Topic, jaise: baarish wali shaam', write: 'AI se likhwao', writing: 'Likh raha hai…', writeFailed: 'Script nahi ban paayi. Dobara try karo.',
   voicesBy: 'Awaazein:', kept: 'Recordings 7 din tak save rehti hain.',
+  twoVoices: 'Do awaazein', second: 'Doosri awaaz (B)', twoHint: 'Har line A: ya B: se shuru karo, 6 turns tak.', tooMany: 'Baatcheet mein zyada se zyada 6 turns rakho.',
+  moods: 'Mood', calm: 'Kahani', news: 'News', ad: 'Ad', video: 'Video', filming: 'Video ban raha hai…', videoFailed: 'Is browser mein video nahi ban sakta.',
+  daily: 'Aaj ki line', use: 'Lagao',
+  dialogueSample: 'A: Suna hai ye machine bolti bhi hai?\nB: Bolti hai? Chup hi nahi hoti!\nA: Toh phir shuru hone se pehle record dabao.',
   samples: [
     'Lighthouse chalis saal se andhere mein tha. Aaj raat, theek nau baje, uski light apne aap jal gayi.',
     'Milo apne naye assistant se. Kuch bhi likho, voice chuno, aur turant suno.',

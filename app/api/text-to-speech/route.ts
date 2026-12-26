@@ -4,6 +4,8 @@ import { VOICES } from '@/constants/voices';
 import { MAX_CHARS, PER_IP_LIMIT, SITE_DAILY_LIMIT } from '@/constants/limits';
 import { clientIp, takeQuota } from '@/lib/quota';
 import { readTake, saveTake, takeId } from '@/lib/takes';
+import { MAX_TURNS, parseTurns } from '@/lib/dialogue';
+import { countRecording } from '@/lib/stats';
 
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -29,8 +31,18 @@ export async function POST(request: NextRequest) {
     speed: clamp(body.speed, 0.7, 1.2, 1),
   };
 
+  // With a second voice, each A: or B: line is spoken by its own voice.
+  const second = VOICES.find((v) => v.id === body.voice2);
+  const turns = second ? parseTurns(text) : [];
+  if (turns.length > MAX_TURNS) return fail(`Use at most ${MAX_TURNS} turns`, 400);
+  if (second && !turns.length) return fail('Text is required', 400);
+  const parts = second
+    ? turns.map((turn) => ({ voice: turn.speaker === 'B' ? second : voice, text: turn.text }))
+    : [{ voice, text }];
+  const names = [...new Set(parts.map((part) => part.voice.name))];
+
   // The same text, voice and settings was recorded before: replay it for free.
-  const id = takeId(text, voice.id, voiceSettings.stability, voiceSettings.style, voiceSettings.speed);
+  const id = takeId(text, voice.id, voiceSettings.stability, voiceSettings.style, voiceSettings.speed, ...(second ? [second.id] : []));
   const saved = await readTake(id);
   if (saved) return NextResponse.json({ audio: saved.audio, take: id });
 
@@ -39,14 +51,20 @@ export async function POST(request: NextRequest) {
 
   try {
     const elevenlabs = new ElevenLabsClient({ apiKey });
-    const audio = await elevenlabs.textToSpeech.convert(voice.id, {
-      text,
-      modelId: 'eleven_multilingual_v2',
-      voiceSettings,
-    });
-    const buffer = Buffer.from(await new Response(audio).arrayBuffer());
+    // MP3 frames can be joined end to end, so the turns play as one recording.
+    const buffers: Buffer[] = [];
+    for (const part of parts) {
+      const audio = await elevenlabs.textToSpeech.convert(part.voice.id, {
+        text: part.text,
+        modelId: 'eleven_multilingual_v2',
+        voiceSettings,
+      });
+      buffers.push(Buffer.from(await new Response(audio).arrayBuffer()));
+    }
+    const buffer = Buffer.concat(buffers);
     const url = `data:audio/mpeg;base64,${buffer.toString('base64')}`;
     const kept = await saveTake(id, { audio: url, voice: voice.name });
+    await countRecording(names);
     return NextResponse.json({ audio: url, take: kept ? id : null });
   } catch (error) {
     console.error('Error generating speech:', error);

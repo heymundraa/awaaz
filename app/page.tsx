@@ -12,6 +12,13 @@ import StartSound from '@/components/StartSound';
 import GitHubBar from '@/components/GitHubBar';
 import { LANGS, useLang } from '@/lib/i18n';
 import { VOICES } from '@/constants/voices';
+import { MAX_TURNS, parseTurns } from '@/lib/dialogue';
+
+const MOODS = {
+  calm: { stability: 0.75, style: 0.15, speed: 0.92 },
+  news: { stability: 0.85, style: 0, speed: 1.05 },
+  ad: { stability: 0.3, style: 0.7, speed: 1.1 },
+} as const;
 
 interface VoiceSettings {
   voice_id: string;
@@ -26,11 +33,15 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [take, setTake] = useState<string | null>(null);
-  const [error, setError] = useState<'enterText' | 'failed' | 'paused' | 'gone' | 'writeFailed' | null>(null);
+  const [error, setError] = useState<'enterText' | 'failed' | 'paused' | 'gone' | 'writeFailed' | 'tooMany' | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
   const [writer, setWriter] = useState(false);
   const [topic, setTopic] = useState('');
   const [writing, setWriting] = useState(false);
+  const [duo, setDuo] = useState(false);
+  const [second, setSecond] = useState(VOICES[1].id);
+  const [spoken, setSpoken] = useState({ script: '', voice: '' });
+  const [daily, setDaily] = useState<string | null>(null);
   const [settings, setSettings] = useState<VoiceSettings>({
     voice_id: VOICES[0].id,
     stability: 0.5,
@@ -65,17 +76,30 @@ export default function Home() {
       .catch(() => setError('gone'));
   }, []);
 
+  useEffect(() => {
+    setDaily(null);
+    fetch(`/api/daily?lang=${lang}`).then((r) => r.json()).then((d) => setDaily(d.line)).catch(() => {});
+  }, [lang]);
+
+  const toggleDuo = () => {
+    if (!duo) setText(t.dialogueSample);
+    setDuo(!duo);
+  };
+
   const post = (url: string, body: object) =>
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
   const handleGenerate = async () => {
     if (!text.trim()) return setError('enterText');
+    if (duo && parseTurns(text).length > MAX_TURNS) return setError('tooMany');
+    const spokenBy = [settings.voice_id, ...(duo ? [second] : [])].map((id) => VOICES.find((v) => v.id === id)?.name).join(' & ');
+    setSpoken({ script: text, voice: spokenBy });
     setLoading(true);
     setError(null);
     setAudioUrl(null);
     setTake(null);
     try {
-      const response = await post('/api/text-to-speech', { text, ...settings });
+      const response = await post('/api/text-to-speech', { text, ...settings, voice2: duo ? second : undefined });
       const data = await response.json();
       if (response.status === 429) return setLimit(data.retryAfter);
       if (!response.ok) return setError(response.status === 503 ? 'paused' : 'failed');
@@ -94,7 +118,7 @@ export default function Home() {
     setWriting(true);
     setError(null);
     try {
-      const response = await post('/api/script', { topic, language: lang });
+      const response = await post('/api/script', { topic, language: lang, dialogue: duo });
       const data = await response.json();
       if (response.status === 429) return setLimit(data.retryAfter);
       if (!response.ok) return setError('writeFailed');
@@ -138,8 +162,16 @@ export default function Home() {
           <em>{t.head2}</em>
         </h1>
 
+        {daily && (
+          <aside className="daily">
+            <strong>{t.daily}</strong>
+            <p>{daily}</p>
+            <button type="button" className="key" onClick={() => { setDuo(false); setText(daily); }}>{t.use}</button>
+          </aside>
+        )}
+
         <main className="deck">
-          <Deck audioUrl={audioUrl} loading={loading} label={`${voice.name} · ${text.length} ${t.characters}`} take={take} />
+          <Deck audioUrl={audioUrl} loading={loading} label={`${voice.name} · ${text.length} ${t.characters}`} take={take} script={spoken.script} voice={spoken.voice || voice.name} />
 
           <div className="deck-grid">
             <section className="paper" aria-label={t.script}>
@@ -159,13 +191,25 @@ export default function Home() {
                   <button type="submit" className="tab" disabled={writing || !topic.trim()}>{writing ? t.writing : t.write}</button>
                 </form>
               )}
+              {duo && <p className="count text-left">{t.twoHint}</p>}
               <textarea ref={textareaRef} id="text-input" maxLength={MAX_CHARS} value={text}
                 onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} />
               <p className="count">{text.length} / {MAX_CHARS}</p>
             </section>
 
             <section className="panel" aria-label={t.voice}>
-              <h2 className="title">{t.voice}</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="title">{t.voice}</h2>
+                <button type="button" className="key" aria-pressed={duo} onClick={toggleDuo}>{t.twoVoices}</button>
+              </div>
+              {duo && (
+                <label className="second">
+                  {t.second}
+                  <select value={second} onChange={(e) => setSecond(e.target.value)}>
+                    {VOICES.map((v) => <option key={v.id} value={v.id}>{v.name}{v.hindi ? ' · हिंदी' : ''}</option>)}
+                  </select>
+                </label>
+              )}
               <div role="radiogroup" aria-label={t.voice}>
                 {[true, false].map((hindi) => (
                   <div key={String(hindi)}>
@@ -182,6 +226,12 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
+                ))}
+              </div>
+              <h3 className="group">{t.moods}</h3>
+              <div className="keys">
+                {(Object.keys(MOODS) as (keyof typeof MOODS)[]).map((mood) => (
+                  <button key={mood} type="button" className="key" onClick={() => setSettings({ ...settings, ...MOODS[mood] })}>{t[mood]}</button>
                 ))}
               </div>
               <div className="mixer">

@@ -25,6 +25,11 @@
 - Repeat requests are answered from the saved copy, so they cost no credits
 - Optional AI script writer using Gemini (needs `GEMINI_API_KEY`)
 - Tape-key click sounds
+- Two-voice conversations
+- One-tap moods: Story, News, Ad
+- Save a recording as a vertical video with spinning reels
+- A new AI-written line every day
+- Password-protected stats page at `/admin`
 - English, Hindi and other languages through `eleven_multilingual_v2`
 - One-click sample texts
 - Play, seek and download the MP3

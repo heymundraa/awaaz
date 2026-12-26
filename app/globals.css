@@ -101,3 +101,21 @@ button:disabled { cursor: not-allowed; }
 @media (max-width: 500px) { .github { font-size: 12px; gap: 8px 20px; } }
 .group { margin-top: 14px; font-size: 12px; opacity: 0.75; }
 .group + .keys { margin-top: 8px; }
+.daily { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 22px; padding: 14px 18px; border: 1px dashed var(--line); border-radius: 14px; }
+.daily strong { font-family: var(--font-display), sans-serif; color: #e4572e; }
+.daily p { flex: 1; min-width: 200px; white-space: pre-line; }
+.second { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; }
+.second select { border-radius: 8px; padding: 6px 10px; background: #f1e8d3; color: #221d17; }
+.key[aria-pressed='true'] { background: #e4572e; color: #fff; transform: translateY(4px); box-shadow: 0 1px 0 #8f2f15; }
+.admin { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+.admin h1 { font-family: var(--font-display), sans-serif; font-size: 40px; font-weight: 700; }
+.admin h2 { margin-top: 32px; font-weight: 600; }
+.admin form { display: flex; gap: 10px; margin-top: 20px; }
+.admin input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: transparent; }
+.admin dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
+.admin dl div { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.admin dt { font-size: 13px; color: var(--soft); }
+.admin dd { font-family: var(--font-display), sans-serif; font-size: 32px; font-weight: 700; }
+.admin li { display: grid; grid-template-columns: 90px 1fr 40px; align-items: center; gap: 10px; margin-top: 10px; }
+.admin li i { display: block; height: 10px; border-radius: 6px; background: #e4572e; }
+.admin li b { text-align: right; }
