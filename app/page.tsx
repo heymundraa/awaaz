@@ -6,6 +6,7 @@ import VisitorCount from '@/components/VisitorCount';
 import { MAX_CHARS } from '@/constants/limits';
 import ThemeToggle from '@/components/ThemeToggle';
 import Deck from '@/components/Deck';
+import LimitPopup from '@/components/LimitPopup';
 import Fader from '@/components/Fader';
 import StartSound from '@/components/StartSound';
 import { VOICES } from '@/constants/voices';
@@ -28,6 +29,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<{ message: string; seconds: number } | null>(null);
   const [settings, setSettings] = useState<VoiceSettings>({
     voice_id: '21m00Tcm4TlvDq8ikWAM',
     stability: 0.5,
@@ -67,6 +69,11 @@ export default function Home() {
       });
 
       const data = await response.json();
+
+      if (response.status === 429) {
+        setLimit({ message: data.error, seconds: data.retryAfter });
+        return;
+      }
 
       if (!response.ok) {
         throw new Error(data.error || 'Failed to generate speech');
@@ -147,6 +154,8 @@ export default function Home() {
             {loading ? 'Recording…' : 'Record speech'}
           </button>
         </main>
+
+        {limit && <LimitPopup message={limit.message} seconds={limit.seconds} onClose={() => setLimit(null)} />}
 
         <p className="foot">
           Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">ElevenLabs</a>

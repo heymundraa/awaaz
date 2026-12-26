@@ -2,19 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
 import { VOICES } from '@/constants/voices';
 import { MAX_CHARS } from '@/constants/limits';
-
-// Best-effort limit: kept in memory, so each server instance counts separately.
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 5;
-const hits = new Map<string, number[]>();
-
-function limited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) return true;
-  hits.set(ip, [...recent, now]);
-  return false;
-}
+import { takeQuota } from '@/lib/quota';
 
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -33,10 +21,11 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return fail('ElevenLabs API key is not configured', 503);
 
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
-  if (limited(ip)) return fail('Too many requests. Try again in a few minutes.', 429);
-
   const voiceId = VOICES.find((v) => v.id === body.voice_id)?.id ?? VOICES[0].id;
+
+  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
+  const quota = await takeQuota(ip);
+  if (!quota.ok) return NextResponse.json({ error: quota.error, retryAfter: quota.retryAfter }, { status: quota.status });
 
   try {
     const elevenlabs = new ElevenLabsClient({ apiKey });
@@ -53,6 +42,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ audio: `data:audio/mpeg;base64,${buffer.toString('base64')}` });
   } catch (error) {
     console.error('Error generating speech:', error);
+    await quota.refund(); // a failed recording does not count
     return fail('Could not generate speech. Please try again.', 502);
   }
 }
