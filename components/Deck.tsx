@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n';
 
 const time = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
 
@@ -21,18 +22,22 @@ interface Props {
   audioUrl: string | null;
   loading: boolean;
   label: string;
+  take: string | null;
 }
 
-export default function Deck({ audioUrl, loading, label }: Props) {
+export default function Deck({ audioUrl, loading, label, take }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(0);
   const [length, setLength] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const { t } = useLang();
 
   useEffect(() => {
     setPlaying(false);
     setNow(0);
     setLength(0);
+    setCopied(false);
   }, [audioUrl]);
 
   const toggle = () => {
@@ -42,12 +47,21 @@ export default function Deck({ audioUrl, loading, label }: Props) {
     else el.pause();
   };
 
+  const share = async () => {
+    const url = `${location.origin}/?take=${take}`;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Awaaz', url }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard.writeText(url).then(() => setCopied(true), () => window.prompt('Link', url));
+  };
+
   return (
     <div className={`cassette ${playing || loading ? 'rolling' : ''}`}>
       <div className="window">
         <Reel />
         <div className="tape-label">
-          <strong>{loading ? 'Recording…' : audioUrl ? 'Your take is ready' : 'Blank tape'}</strong>
+          <strong>{loading ? t.recording : audioUrl ? t.ready : t.blank}</strong>
           <span>{label}</span>
         </div>
         <Reel />
@@ -58,11 +72,12 @@ export default function Deck({ audioUrl, loading, label }: Props) {
           <audio ref={audio} src={audioUrl} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)} onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setLength(e.currentTarget.duration)} />
-          <button type="button" onClick={toggle} className="key">{playing ? 'Pause' : 'Play'}</button>
+          <button type="button" onClick={toggle} className="key">{playing ? t.pause : t.play}</button>
           <input type="range" min={0} max={length || 0} step={0.1} value={now} aria-label="Position"
             onChange={(e) => { const v = Number(e.target.value); if (audio.current) audio.current.currentTime = v; setNow(v); }} />
           <span className="clock">{time(now)} / {time(length)}</span>
-          <a href={audioUrl} download="awaaz.mp3" className="key">Save</a>
+          <a href={audioUrl} download="awaaz.mp3" className="key">{t.save}</a>
+          {take && <button type="button" onClick={share} className="key">{copied ? t.copied : t.share}</button>}
         </div>
       )}
     </div>

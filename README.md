@@ -19,6 +19,12 @@
 - Stability, style and speed on mixer faders
 - A short start-up sound, with an off switch
 - Visitor counter
+- English, हिंदी and Hinglish interface
+- A pre-recorded sample for every voice, free to play
+- Share a recording with a link, saved for 7 days
+- Repeat requests are answered from the saved copy, so they cost no credits
+- Optional AI script writer (needs `ANTHROPIC_API_KEY`)
+- Tape-key click sounds
 - English, Hindi and other languages through `eleven_multilingual_v2`
 - One-click sample texts
 - Play, seek and download the MP3

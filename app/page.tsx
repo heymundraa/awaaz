@@ -3,12 +3,13 @@
 import { useState, useRef, useEffect } from 'react';
 import Logo from '@/components/Logo';
 import VisitorCount from '@/components/VisitorCount';
-import { MAX_CHARS } from '@/constants/limits';
+import { MAX_CHARS, MAX_TOPIC_CHARS } from '@/constants/limits';
 import ThemeToggle from '@/components/ThemeToggle';
 import Deck from '@/components/Deck';
 import LimitPopup from '@/components/LimitPopup';
 import Fader from '@/components/Fader';
 import StartSound from '@/components/StartSound';
+import { LANGS, useLang } from '@/lib/i18n';
 import { VOICES } from '@/constants/voices';
 
 interface VoiceSettings {
@@ -18,25 +19,25 @@ interface VoiceSettings {
   speed: number;
 }
 
-const SAMPLES = [
-  { label: 'Story', text: 'The lighthouse had been dark for forty years. Tonight, at exactly nine, its lamp turned on by itself.' },
-  { label: 'Hindi', text: 'नमस्ते! आज हम बात करेंगे कि आवाज़ से कहानी कैसे और भी दिलचस्प बन जाती है।' },
-  { label: 'Product demo', text: 'Meet your new assistant. Type anything, pick a voice, and hear it in seconds.' },
-];
-
 export default function Home() {
-  const [text, setText] = useState('"Hello world" is a great phrase to put yourself out there, try something new, and explore new possibilities. You never know what you might find or how surprised you might be. Here\'s to risk-taking, exploration, and saying hello to the world. Cheers.');
+  const { lang, t, setLang } = useLang();
+  const [text, setText] = useState('"Hello world" is a great phrase to put yourself out there, try something new, and explore new possibilities.');
   const [loading, setLoading] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [take, setTake] = useState<string | null>(null);
+  const [error, setError] = useState<'enterText' | 'failed' | 'paused' | 'gone' | 'writeFailed' | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
+  const [writer, setWriter] = useState(false);
+  const [topic, setTopic] = useState('');
+  const [writing, setWriting] = useState(false);
   const [settings, setSettings] = useState<VoiceSettings>({
-    voice_id: '21m00Tcm4TlvDq8ikWAM',
+    voice_id: VOICES[0].id,
     stability: 0.5,
     style: 0.0,
     speed: 1.0,
   });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const preview = useRef<HTMLAudioElement | null>(null);
 
   // Auto-resize textarea based on content
   useEffect(() => {
@@ -46,45 +47,69 @@ export default function Home() {
     }
   }, [text]);
 
-  const handleGenerate = async () => {
-    if (!text.trim()) {
-      setError('Please enter some text');
-      return;
-    }
+  useEffect(() => {
+    fetch('/api/script').then((r) => r.json()).then((d) => setWriter(Boolean(d.enabled))).catch(() => {});
 
+    // Opened from a share link: load that recording onto the deck.
+    const id = new URLSearchParams(location.search).get('take');
+    if (!id) return;
+    fetch(`/api/take?id=${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((saved) => {
+        setAudioUrl(saved.audio);
+        setTake(id);
+        const shared = VOICES.find((v) => v.name === saved.voice);
+        if (shared) setSettings((s) => ({ ...s, voice_id: shared.id }));
+      })
+      .catch(() => setError('gone'));
+  }, []);
+
+  const post = (url: string, body: object) =>
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  const handleGenerate = async () => {
+    if (!text.trim()) return setError('enterText');
     setLoading(true);
     setError(null);
     setAudioUrl(null);
-
+    setTake(null);
     try {
-      const response = await fetch('/api/text-to-speech', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          text,
-          ...settings,
-        }),
-      });
-
+      const response = await post('/api/text-to-speech', { text, ...settings });
       const data = await response.json();
-
-      if (response.status === 429) {
-        setLimit(data.retryAfter);
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to generate speech');
-      }
-
+      if (response.status === 429) return setLimit(data.retryAfter);
+      if (!response.ok) return setError(response.status === 503 ? 'paused' : 'failed');
       setAudioUrl(data.audio);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setTake(data.take);
+    } catch {
+      setError('failed');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleWrite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!topic.trim() || writing) return;
+    setWriting(true);
+    setError(null);
+    try {
+      const response = await post('/api/script', { topic, language: lang });
+      const data = await response.json();
+      if (response.status === 429) return setLimit(data.retryAfter);
+      if (!response.ok) return setError('writeFailed');
+      setText(data.script);
+    } catch {
+      setError('writeFailed');
+    } finally {
+      setWriting(false);
+    }
+  };
+
+  // Pre-recorded files, so listening to a voice costs no credits.
+  const hear = (id: string) => {
+    preview.current?.pause();
+    preview.current = new Audio(`/samples/${id}.mp3`);
+    preview.current.play().catch(() => {});
   };
 
   const voice = VOICES.find((v) => v.id === settings.voice_id) ?? VOICES[0];
@@ -96,69 +121,83 @@ export default function Home() {
           <VisitorCount />
           <Logo />
           <div className="flex items-center justify-end gap-2">
+            <div className="langs" role="group" aria-label="Language">
+              {LANGS.map(([code, name]) => (
+                <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>{name}</button>
+              ))}
+            </div>
             <StartSound />
             <ThemeToggle />
           </div>
         </nav>
 
         <h1 className="headline">
-          Write it down.<br />
-          <em>Press record.</em>
+          {t.head1}<br />
+          <em>{t.head2}</em>
         </h1>
 
         <main className="deck">
-          <Deck audioUrl={audioUrl} loading={loading} label={`${voice.name} · ${text.length} characters`} />
+          <Deck audioUrl={audioUrl} loading={loading} label={`${voice.name} · ${text.length} ${t.characters}`} take={take} />
 
           <div className="deck-grid">
-            <section className="paper" aria-label="Script">
+            <section className="paper" aria-label={t.script}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label htmlFor="text-input" className="title">Script</label>
+                <label htmlFor="text-input" className="title">{t.script}</label>
                 <div className="flex flex-wrap gap-2">
-                  {SAMPLES.map((sample) => (
-                    <button key={sample.label} type="button" onClick={() => setText(sample.text)} className="tab">
-                      {sample.label}
+                  {[[t.story, t.samples[0]], ['Hindi', 'नमस्ते! आज हम बात करेंगे कि आवाज़ से कहानी कैसे और भी दिलचस्प बन जाती है।'], ['Desi', 'Hello dosto! Aaj ek mast cheez dikhata hoon. Bas likho, voice chuno, aur suno.'], [t.demo, t.samples[1]]].map(([label, sample]) => (
+                    <button key={label} type="button" onClick={() => setText(sample)} className="tab">
+                      {label}
                     </button>
                   ))}
                 </div>
               </div>
+              {writer && (
+                <form className="writer" onSubmit={handleWrite}>
+                  <input value={topic} onChange={(ev) => setTopic(ev.target.value)} maxLength={MAX_TOPIC_CHARS} placeholder={t.topic} aria-label={t.topic} />
+                  <button type="submit" className="tab" disabled={writing || !topic.trim()}>{writing ? t.writing : t.write}</button>
+                </form>
+              )}
               <textarea ref={textareaRef} id="text-input" maxLength={MAX_CHARS} value={text}
-                onChange={(e) => setText(e.target.value)} placeholder="Type or paste text here" />
+                onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} />
               <p className="count">{text.length} / {MAX_CHARS}</p>
             </section>
 
-            <section className="panel" aria-label="Sound">
-              <h2 className="title">Voice</h2>
+            <section className="panel" aria-label={t.voice}>
+              <h2 className="title">{t.voice}</h2>
               <div className="keys" role="radiogroup" aria-label="Voice">
                 {VOICES.map((v) => (
-                  <button key={v.id} type="button" role="radio" aria-checked={v.id === settings.voice_id}
-                    title={v.description} className="key" onClick={() => setSettings({ ...settings, voice_id: v.id })}>
-                    {v.name}
-                  </button>
+                  <div key={v.id} className="voice-cell">
+                    <button type="button" role="radio" aria-checked={v.id === settings.voice_id} title={v.description}
+                      className="key" onClick={() => setSettings({ ...settings, voice_id: v.id })}>
+                      {v.name}
+                    </button>
+                    <button type="button" className="hear" onClick={() => hear(v.id)} aria-label={`${t.hear}: ${v.name}`} title={t.hear}>▶</button>
+                  </div>
                 ))}
               </div>
               <div className="mixer">
-                <Fader label="Stability" hint="Lower is more expressive" min={0} max={1} value={settings.stability}
+                <Fader label={t.stability} hint="Lower is more expressive" min={0} max={1} value={settings.stability}
                   onChange={(stability) => setSettings({ ...settings, stability })} />
-                <Fader label="Style" hint="Higher adds more emotion" min={0} max={1} value={settings.style}
+                <Fader label={t.style} hint="Higher adds more emotion" min={0} max={1} value={settings.style}
                   onChange={(style) => setSettings({ ...settings, style })} />
-                <Fader label="Speed" hint="1.00 is normal" min={0.7} max={1.2} value={settings.speed}
+                <Fader label={t.speed} hint="1.00 is normal" min={0.7} max={1.2} value={settings.speed}
                   onChange={(speed) => setSettings({ ...settings, speed })} />
               </div>
             </section>
           </div>
 
-          {error && <p role="alert" className="alert">{error}</p>}
+          {error && <p role="alert" className="alert">{t[error]}</p>}
 
           <button type="button" onClick={handleGenerate} disabled={loading || !text.trim()} className="record">
             <i aria-hidden="true" />
-            {loading ? 'Recording…' : 'Record speech'}
+            {loading ? t.recording : t.record}
           </button>
         </main>
 
         {limit !== null && <LimitPopup seconds={limit} onClose={() => setLimit(null)} />}
 
         <p className="foot">
-          Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">ElevenLabs</a>
+          {t.voicesBy} <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">ElevenLabs</a> · {t.kept}
         </p>
       </div>
     </div>

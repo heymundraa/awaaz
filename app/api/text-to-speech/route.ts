@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ElevenLabsClient } from '@elevenlabs/elevenlabs-js';
 import { VOICES } from '@/constants/voices';
-import { MAX_CHARS } from '@/constants/limits';
-import { takeQuota } from '@/lib/quota';
+import { MAX_CHARS, PER_IP_LIMIT, SITE_DAILY_LIMIT } from '@/constants/limits';
+import { clientIp, takeQuota } from '@/lib/quota';
+import { readTake, saveTake, takeId } from '@/lib/takes';
 
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -21,25 +22,32 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return fail('ElevenLabs API key is not configured', 503);
 
-  const voiceId = VOICES.find((v) => v.id === body.voice_id)?.id ?? VOICES[0].id;
+  const voice = VOICES.find((v) => v.id === body.voice_id) ?? VOICES[0];
+  const voiceSettings = {
+    stability: clamp(body.stability, 0, 1, 0.5),
+    style: clamp(body.style, 0, 1, 0),
+    speed: clamp(body.speed, 0.7, 1.2, 1),
+  };
 
-  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local';
-  const quota = await takeQuota(ip);
-  if (!quota.ok) return NextResponse.json({ error: quota.error, retryAfter: quota.retryAfter }, { status: quota.status });
+  // The same text, voice and settings was recorded before: replay it for free.
+  const id = takeId(text, voice.id, voiceSettings.stability, voiceSettings.style, voiceSettings.speed);
+  const saved = await readTake(id);
+  if (saved) return NextResponse.json({ audio: saved.audio, take: id });
+
+  const quota = await takeQuota('tts', clientIp(request.headers), PER_IP_LIMIT, SITE_DAILY_LIMIT);
+  if (!quota.ok) return NextResponse.json({ error: 'Limit reached', retryAfter: quota.retryAfter }, { status: quota.status });
 
   try {
     const elevenlabs = new ElevenLabsClient({ apiKey });
-    const audio = await elevenlabs.textToSpeech.convert(voiceId, {
+    const audio = await elevenlabs.textToSpeech.convert(voice.id, {
       text,
       modelId: 'eleven_multilingual_v2',
-      voiceSettings: {
-        stability: clamp(body.stability, 0, 1, 0.5),
-        style: clamp(body.style, 0, 1, 0),
-        speed: clamp(body.speed, 0.7, 1.2, 1),
-      },
+      voiceSettings,
     });
     const buffer = Buffer.from(await new Response(audio).arrayBuffer());
-    return NextResponse.json({ audio: `data:audio/mpeg;base64,${buffer.toString('base64')}` });
+    const url = `data:audio/mpeg;base64,${buffer.toString('base64')}`;
+    const kept = await saveTake(id, { audio: url, voice: voice.name });
+    return NextResponse.json({ audio: url, take: kept ? id : null });
   } catch (error) {
     console.error('Error generating speech:', error);
     await quota.refund(); // a failed recording does not count

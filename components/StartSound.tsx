@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n';
 
 // A short radio "tune in" and chime, synthesised so no audio file is needed.
 function play(ctx: AudioContext) {
@@ -40,13 +41,41 @@ function play(ctx: AudioContext) {
   });
 }
 
+// The dry clack of a tape machine key.
+function click(ctx: AudioContext) {
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(190, t);
+  osc.frequency.exponentialRampToValueAtTime(60, t + 0.05);
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.12, t);
+  env.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  osc.connect(env).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.07);
+}
+
 export default function StartSound() {
   const [on, setOn] = useState(true);
   const context = useRef<AudioContext | null>(null);
+  const { t } = useLang();
+
+  useEffect(() => {
+    const press = (e: Event) => {
+      const ctx = context.current;
+      if (!on || ctx?.state !== 'running') return;
+      if ((e.target as Element).closest?.('.key, .tab, .record')) click(ctx);
+    };
+    document.addEventListener('click', press);
+    return () => document.removeEventListener('click', press);
+  }, [on]);
 
   useEffect(() => {
     if (localStorage.getItem('sound') === 'off') {
       setOn(false);
+      context.current = new AudioContext();
+      context.current.resume().catch(() => {});
       return;
     }
     const ctx = new AudioContext();
@@ -84,7 +113,7 @@ export default function StartSound() {
 
   return (
     <button type="button" onClick={toggle} aria-pressed={on} className="pill">
-      Sound {on ? 'on' : 'off'}
+      {on ? t.soundOn : t.soundOff}
     </button>
   );
 }

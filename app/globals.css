@@ -79,3 +79,15 @@ button:disabled { cursor: not-allowed; }
 .popup h2 { font-family: var(--font-display), sans-serif; font-size: 28px; font-weight: 700; }
 .popup p { margin-top: 8px; font-size: 14px; color: #6d6355; }
 .popup output { display: block; margin: 16px 0 22px; font-family: var(--font-geist-mono), monospace; font-size: 36px; font-variant-numeric: tabular-nums; }
+.langs { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.langs button { border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.langs button[aria-pressed='true'] { background: var(--ink); color: var(--room); }
+.voice-cell { display: flex; flex-direction: column; gap: 9px; }
+.hear { align-self: center; font-size: 10px; line-height: 1; padding: 5px 16px; border-radius: 999px; background: rgb(0 0 0 / 0.3); color: #ffb38a; }
+.hear:hover { background: #191613; color: #fff; }
+.writer { display: flex; gap: 8px; margin-top: 12px; }
+.writer input { flex: 1; min-width: 0; border: 1px dashed rgb(34 29 23 / 0.35); border-radius: 8px; padding: 6px 10px; font-size: 13px; background: transparent; }
+.writer button:disabled { opacity: 0.5; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; }
+@media (max-width: 760px) { .bar > :first-child { order: 3; width: 100%; } .bar > :last-child { flex-wrap: wrap; } }
+:lang(hi) .headline { line-height: 1.22; letter-spacing: 0; }

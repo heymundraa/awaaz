@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useLang } from '@/lib/i18n';
 
 // Counts each browser once, then only reads the total.
 export default function VisitorCount() {
   const [count, setCount] = useState<number | null>(null);
   const started = useRef(false);
+  const { t } = useLang();
 
   useEffect(() => {
     if (started.current) return;
@@ -27,7 +29,7 @@ export default function VisitorCount() {
       <span className="font-semibold tabular-nums">
         {count === null ? '—' : count.toLocaleString('en-IN')}
       </span>
-      visitors
+      {t.visitors}
     </div>
   );
 }
