@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Text to Speech - ElevenLabs Demo",
-  description: "A clean and minimal text-to-speech application powered by ElevenLabs AI",
+  title: "Awaaz | Text to Speech",
+  description: "Type something, pick a voice, hear it. Text to speech with voices by ElevenLabs.",
 };
 
 export default function RootLayout({

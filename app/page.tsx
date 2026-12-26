@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import VoicePicker from '@/components/VoicePicker';
 import Slider from '@/components/Slider';
 import Wave from '@/components/Wave';
+import Logo from '@/components/Logo';
 import VisitorCount from '@/components/VisitorCount';
 import { MAX_CHARS } from '@/constants/limits';
 import AudioPlayer from '@/components/AudioPlayer';
@@ -91,10 +92,7 @@ export default function Home() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6">
         <nav className="nav">
           <VisitorCount />
-          <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer" className="hover:opacity-80">
-            <img src="/logos/elevenlabs.png" alt="ElevenLabs" className="w-28 h-auto dark:hidden" />
-            <img src="/logos/dark/elevenlabs.png" alt="ElevenLabs" className="w-28 h-auto hidden dark:block" />
-          </a>
+          <Logo />
           <div className="justify-self-end">
             <ThemeToggle />
           </div>
@@ -169,6 +167,10 @@ export default function Home() {
             </div>
           </TiltCard>
         </div>
+
+        <p className="mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer" className="underline">ElevenLabs</a>
+        </p>
       </div>
     </div>
   );

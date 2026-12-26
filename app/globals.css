@@ -203,4 +203,4 @@ html {
 
 .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 999px; border: 1px solid rgb(100 116 139 / 0.2); background: rgb(255 255 255 / 0.45); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .dark .nav { border-color: rgb(255 255 255 / 0.12); background: rgb(15 23 42 / 0.45); }
-@media (max-width: 500px) { .nav img { width: 84px; } .nav { padding-left: 14px; gap: 8px; } }
+@media (max-width: 500px) { .nav { padding-left: 14px; gap: 8px; } }

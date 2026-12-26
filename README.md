@@ -1,8 +1,10 @@
 <div align="center">
 
-# 🎙️ Text to Speech
+<img src="public/logo.svg" width="88" alt="Awaaz logo">
 
-**Type something, pick a voice, hear it.** A glass and 3D interface on top of ElevenLabs.
+# Awaaz
+
+**Type something, pick a voice, hear it.** Text to speech with a glass and 3D interface. Voices by ElevenLabs.
 
 [**Live demo**](https://elevenlabs-text-to-speech.vercel.app)
 
@@ -40,8 +42,8 @@ The API route protects the key's quota: 500 characters per request, 5 requests p
 ## Run it locally
 
 ```bash
-git clone https://github.com/heymundraa/elevenlabs-text-to-speech.git
-cd elevenlabs-text-to-speech
+git clone https://github.com/heymundraa/awaaz.git
+cd awaaz
 npm install
 cp .env.example .env   # add your ELEVENLABS_API_KEY
 npm run dev
