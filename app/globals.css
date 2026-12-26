@@ -91,3 +91,11 @@ button:disabled { cursor: not-allowed; }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; }
 @media (max-width: 760px) { .bar > :first-child { order: 3; width: 100%; } .bar > :last-child { flex-wrap: wrap; } }
 :lang(hi) .headline { line-height: 1.22; letter-spacing: 0; }
+.github { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 40px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line); font-family: var(--font-geist-mono), monospace; font-size: 14px; }
+.github a { display: inline-flex; align-items: center; gap: 8px; }
+.github a:hover { text-decoration: underline; }
+.github svg { width: 18px; height: 18px; fill: currentColor; }
+.github .star { color: #b93815; }
+.github .star b { color: var(--ink); border-left: 1px solid var(--line); padding-left: 12px; margin-left: 4px; }
+.dark .github .star { color: #ff8a65; }
+@media (max-width: 500px) { .github { font-size: 12px; gap: 8px 20px; } }

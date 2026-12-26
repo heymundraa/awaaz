@@ -9,6 +9,7 @@ import Deck from '@/components/Deck';
 import LimitPopup from '@/components/LimitPopup';
 import Fader from '@/components/Fader';
 import StartSound from '@/components/StartSound';
+import GitHubBar from '@/components/GitHubBar';
 import { LANGS, useLang } from '@/lib/i18n';
 import { VOICES } from '@/constants/voices';
 
@@ -117,6 +118,7 @@ export default function Home() {
   return (
     <div className="room">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 py-5">
+        <GitHubBar />
         <nav className="bar">
           <VisitorCount />
           <Logo />
