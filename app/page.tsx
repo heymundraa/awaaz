@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import VoicePicker from '@/components/VoicePicker';
 import Slider from '@/components/Slider';
 import Wave from '@/components/Wave';
+import VisitorCount from '@/components/VisitorCount';
 import { MAX_CHARS } from '@/constants/limits';
 import AudioPlayer from '@/components/AudioPlayer';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -88,13 +89,16 @@ export default function Home() {
       </div>
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6">
-        <header className="flex items-center justify-between gap-4">
+        <nav className="nav">
+          <VisitorCount />
           <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer" className="hover:opacity-80">
             <img src="/logos/elevenlabs.png" alt="ElevenLabs" className="w-28 h-auto dark:hidden" />
             <img src="/logos/dark/elevenlabs.png" alt="ElevenLabs" className="w-28 h-auto hidden dark:block" />
           </a>
-          <ThemeToggle />
-        </header>
+          <div className="justify-self-end">
+            <ThemeToggle />
+          </div>
+        </nav>
 
         <div className="mt-8 mb-8 text-center">
           <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight text-slate-900 dark:text-white">
