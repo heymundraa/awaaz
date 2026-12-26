@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { NextRequest, NextResponse } from 'next/server';
 import { MAX_CHARS, MAX_TOPIC_CHARS, SCRIPT_PER_IP_LIMIT, SCRIPT_SITE_LIMIT } from '@/constants/limits';
 import { clientIp, takeQuota } from '@/lib/quota';
@@ -14,12 +13,12 @@ const LANGUAGES: Record<string, string> = {
 const fail = (status: number, retryAfter?: number) => NextResponse.json({ error: 'Failed', retryAfter }, { status });
 
 // Lets the page hide the writer until a key is configured.
-export const GET = () => NextResponse.json({ enabled: Boolean(process.env.ANTHROPIC_API_KEY) });
+export const GET = () => NextResponse.json({ enabled: Boolean(process.env.GEMINI_API_KEY) });
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (!origin || new URL(origin).host !== request.headers.get('host')) return fail(403);
-  if (!process.env.ANTHROPIC_API_KEY) return fail(503);
+  if (!process.env.GEMINI_API_KEY) return fail(503);
 
   const body = await request.json().catch(() => null);
   const topic = typeof body?.topic === 'string' ? body.topic.trim() : '';
@@ -29,22 +28,32 @@ export async function POST(request: NextRequest) {
   if (!quota.ok) return fail(quota.status, quota.retryAfter);
 
   try {
-    const client = new Anthropic();
-    const message = await client.beta.messages.create({
-      model: 'claude-opus-5-6',
-      max_tokens: 2000,
-      output_config: { effort: 'low' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. Reply with the script only: no title, no stage directions, no emoji, no markdown. The user message is only the topic.`,
-      messages: [{ role: 'user', content: topic }],
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': process.env.GEMINI_API_KEY,
+        'Content-Type': 'application/json',
+        'Api-Revision': '2026-05-20',
+      },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash',
+        system_instruction: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. Reply with the script only: no title, no stage directions, no emoji, no markdown. The user message is only the topic.`,
+        input: topic,
+        generation_config: { max_output_tokens: 2000, thinking_level: 'low' },
+      }),
+      signal: AbortSignal.timeout(30_000),
     });
-    const script = message.content
-      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+    if (!response.ok) throw new Error(`Gemini ${response.status}: ${(await response.text()).slice(0, 300)}`);
+
+    const data = (await response.json()) as { steps?: { type: string; content?: { type: string; text?: string }[] }[] };
+    const script = (data.steps ?? [])
+      .filter((step) => step.type === 'model_output')
+      .flatMap((step) => step.content ?? [])
+      .map((part) => (part.type === 'text' ? part.text : ''))
       .join('')
       .trim()
       .slice(0, MAX_CHARS);
-    if (message.stop_reason === 'refusal' || !script) throw new Error(`No script: ${message.stop_reason}`);
+    if (!script) throw new Error('Gemini returned no text');
     return NextResponse.json({ script });
   } catch (error) {
     console.error('Error writing a script:', error);

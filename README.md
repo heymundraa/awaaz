@@ -23,7 +23,7 @@
 - A pre-recorded sample for every voice, free to play
 - Share a recording with a link, saved for 7 days
 - Repeat requests are answered from the saved copy, so they cost no credits
-- Optional AI script writer (needs `ANTHROPIC_API_KEY`)
+- Optional AI script writer using Gemini (needs `GEMINI_API_KEY`)
 - Tape-key click sounds
 - English, Hindi and other languages through `eleven_multilingual_v2`
 - One-click sample texts
