@@ -28,22 +28,27 @@ export async function POST(request: NextRequest) {
   if (!quota.ok) return fail(quota.status, quota.retryAfter);
 
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': process.env.GEMINI_API_KEY,
-        'Content-Type': 'application/json',
-        'Api-Revision': '2026-05-20',
-      },
-      body: JSON.stringify({
-        model: 'gemini-3.5-flash-lite',
-        system_instruction: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. It is spoken by one narrator as plain flowing sentences: no title, no scene headings, no character names or dialogue labels, nothing in brackets, no stage directions, no emoji, no markdown. Reply with those sentences only. The user message is only the topic.`,
-        input: topic,
-        generation_config: { max_output_tokens: 2000, thinking_level: 'minimal' },
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!response.ok) throw new Error(`Gemini ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    // Gemini sometimes answers "busy", so a second model stands behind the first.
+    let response: Response | undefined;
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']) {
+      response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': process.env.GEMINI_API_KEY,
+          'Content-Type': 'application/json',
+          'Api-Revision': '2026-05-20',
+        },
+        body: JSON.stringify({
+          model,
+          system_instruction: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. It is spoken by one narrator as plain flowing sentences: no title, no scene headings, no character names or dialogue labels, nothing in brackets, no stage directions, no emoji, no markdown. Reply with those sentences only. The user message is only the topic.`,
+          input: topic,
+          generation_config: { max_output_tokens: 2000, thinking_level: 'minimal' },
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.ok || (response.status !== 429 && response.status < 500)) break;
+    }
+    if (!response?.ok) throw new Error(`Gemini ${response?.status}: ${(await response?.text())?.slice(0, 300)}`);
 
     const data = (await response.json()) as { steps?: { type: string; content?: { type: string; text?: string }[] }[] };
     const script = (data.steps ?? [])
