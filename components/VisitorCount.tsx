@@ -22,9 +22,9 @@ export default function VisitorCount() {
   }, []);
 
   return (
-    <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-      <span className="h-2 w-2 rounded-full bg-indigo-500" aria-hidden="true" />
-      <span className="font-medium tabular-nums text-slate-900 dark:text-white">
+    <div className="flex items-center gap-2 text-sm">
+      <span className="h-2 w-2 rounded-full bg-[#e4572e]" aria-hidden="true" />
+      <span className="font-semibold tabular-nums">
         {count === null ? '—' : count.toLocaleString('en-IN')}
       </span>
       visitors

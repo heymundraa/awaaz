@@ -1,15 +1,14 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import VoicePicker from '@/components/VoicePicker';
-import Slider from '@/components/Slider';
-import Wave from '@/components/Wave';
 import Logo from '@/components/Logo';
 import VisitorCount from '@/components/VisitorCount';
 import { MAX_CHARS } from '@/constants/limits';
-import AudioPlayer from '@/components/AudioPlayer';
 import ThemeToggle from '@/components/ThemeToggle';
-import TiltCard from '@/components/TiltCard';
+import Deck from '@/components/Deck';
+import Fader from '@/components/Fader';
+import StartSound from '@/components/StartSound';
+import { VOICES } from '@/constants/voices';
 
 interface VoiceSettings {
   voice_id: string;
@@ -81,95 +80,76 @@ export default function Home() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      <div className="scene fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="orb o1"></div>
-        <div className="orb o2"></div>
-        <div className="orb o3"></div>
-      </div>
+  const voice = VOICES.find((v) => v.id === settings.voice_id) ?? VOICES[0];
 
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6">
-        <nav className="nav">
+  return (
+    <div className="room">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 py-5">
+        <nav className="bar">
           <VisitorCount />
           <Logo />
-          <div className="justify-self-end">
+          <div className="flex items-center justify-end gap-2">
+            <StartSound />
             <ThemeToggle />
           </div>
         </nav>
 
-        <div className="mt-8 mb-8 text-center">
-          <h1 className="text-4xl sm:text-6xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Give your words <span className="text-indigo-600 dark:text-indigo-400">a voice</span>
-          </h1>
-          <p className="mt-3 text-base sm:text-lg text-slate-600 dark:text-slate-400">
-            Type, pick one of nine voices, and listen.
-          </p>
-          <Wave active={loading} />
-        </div>
+        <h1 className="headline">
+          Write it down.<br />
+          <em>Press record.</em>
+        </h1>
 
-        <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] items-start">
-          <TiltCard>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <label htmlFor="text-input" className="text-sm font-medium text-slate-700 dark:text-slate-300">Your text</label>
-              <div className="flex flex-wrap gap-2">
-                {SAMPLES.map((sample) => (
-                  <button key={sample.label} type="button" onClick={() => setText(sample.text)} className="chip">
-                    {sample.label}
+        <main className="deck">
+          <Deck audioUrl={audioUrl} loading={loading} label={`${voice.name} · ${text.length} characters`} />
+
+          <div className="deck-grid">
+            <section className="paper" aria-label="Script">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="text-input" className="title">Script</label>
+                <div className="flex flex-wrap gap-2">
+                  {SAMPLES.map((sample) => (
+                    <button key={sample.label} type="button" onClick={() => setText(sample.text)} className="tab">
+                      {sample.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <textarea ref={textareaRef} id="text-input" maxLength={MAX_CHARS} value={text}
+                onChange={(e) => setText(e.target.value)} placeholder="Type or paste text here" />
+              <p className="count">{text.length} / {MAX_CHARS}</p>
+            </section>
+
+            <section className="panel" aria-label="Sound">
+              <h2 className="title">Voice</h2>
+              <div className="keys" role="radiogroup" aria-label="Voice">
+                {VOICES.map((v) => (
+                  <button key={v.id} type="button" role="radio" aria-checked={v.id === settings.voice_id}
+                    title={v.description} className="key" onClick={() => setSettings({ ...settings, voice_id: v.id })}>
+                    {v.name}
                   </button>
                 ))}
               </div>
-            </div>
-            <textarea
-              ref={textareaRef}
-              id="text-input"
-              maxLength={MAX_CHARS}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Type or paste text here"
-              className="w-full min-h-56 px-5 py-4 text-lg leading-relaxed rounded-2xl border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-slate-950/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none overflow-hidden"
-            />
-            <div className="mt-2 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400">
-              {text.length} / {MAX_CHARS}
-            </div>
-
-            {error && (
-              <p role="alert" className="mt-4 rounded-xl border border-red-300/60 dark:border-red-500/30 bg-red-50/80 dark:bg-red-950/40 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-                {error}
-              </p>
-            )}
-
-            <button
-              onClick={handleGenerate}
-              disabled={loading || !text.trim()}
-              className="btn-3d mt-5 w-full rounded-2xl bg-indigo-600 py-4 text-base font-semibold text-white transition-all focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:ring-offset-2 dark:focus:ring-offset-slate-900 disabled:bg-slate-400 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Generating…' : 'Generate speech'}
-            </button>
-
-            {audioUrl && (
-              <div className="mt-8 animate-in">
-                <AudioPlayer audioUrl={audioUrl} />
+              <div className="mixer">
+                <Fader label="Stability" hint="Lower is more expressive" min={0} max={1} value={settings.stability}
+                  onChange={(stability) => setSettings({ ...settings, stability })} />
+                <Fader label="Style" hint="Higher adds more emotion" min={0} max={1} value={settings.style}
+                  onChange={(style) => setSettings({ ...settings, style })} />
+                <Fader label="Speed" hint="1.00 is normal" min={0.7} max={1.2} value={settings.speed}
+                  onChange={(speed) => setSettings({ ...settings, speed })} />
               </div>
-            )}
-          </TiltCard>
+            </section>
+          </div>
 
-          <TiltCard>
-            <h2 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">Voice</h2>
-            <VoicePicker value={settings.voice_id} onChange={(voice_id) => setSettings({ ...settings, voice_id })} />
-            <div className="mt-6 space-y-5">
-              <Slider label="Stability" hint="Lower is more expressive" min={0} max={1} value={settings.stability}
-                onChange={(stability) => setSettings({ ...settings, stability })} />
-              <Slider label="Style" hint="Higher adds more emotion" min={0} max={1} value={settings.style}
-                onChange={(style) => setSettings({ ...settings, style })} />
-              <Slider label="Speed" hint="1.00 is normal" min={0.7} max={1.2} value={settings.speed}
-                onChange={(speed) => setSettings({ ...settings, speed })} />
-            </div>
-          </TiltCard>
-        </div>
+          {error && <p role="alert" className="alert">{error}</p>}
 
-        <p className="mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
-          Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer" className="underline">ElevenLabs</a>
+          <button type="button" onClick={handleGenerate} disabled={loading || !text.trim()} className="record">
+            <i aria-hidden="true" />
+            {loading ? 'Recording…' : 'Record speech'}
+          </button>
+        </main>
+
+        <p className="foot">
+          Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">ElevenLabs</a>
         </p>
       </div>
     </div>

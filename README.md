@@ -4,7 +4,7 @@
 
 # Awaaz
 
-**Type something, pick a voice, hear it.** Text to speech with a glass and 3D interface. Voices by ElevenLabs.
+**Type something, pick a voice, hear it.** Text to speech on a retro recording deck. Voices by ElevenLabs.
 
 [**Live demo**](https://getawaaz.vercel.app)
 
@@ -14,8 +14,11 @@
 
 ## Features
 
-- Nine voices, picked from 3D cards
-- Stability, style and speed controls
+- Cassette deck with spinning reels
+- Nine voices on radio-style keys
+- Stability, style and speed on mixer faders
+- A short start-up sound, with an off switch
+- Visitor counter
 - English, Hindi and other languages through `eleven_multilingual_v2`
 - One-click sample texts
 - Play, seek and download the MP3
