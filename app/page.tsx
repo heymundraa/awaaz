@@ -29,7 +29,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [limit, setLimit] = useState<{ message: string; seconds: number } | null>(null);
+  const [limit, setLimit] = useState<number | null>(null);
   const [settings, setSettings] = useState<VoiceSettings>({
     voice_id: '21m00Tcm4TlvDq8ikWAM',
     stability: 0.5,
@@ -71,7 +71,7 @@ export default function Home() {
       const data = await response.json();
 
       if (response.status === 429) {
-        setLimit({ message: data.error, seconds: data.retryAfter });
+        setLimit(data.retryAfter);
         return;
       }
 
@@ -155,7 +155,7 @@ export default function Home() {
           </button>
         </main>
 
-        {limit && <LimitPopup message={limit.message} seconds={limit.seconds} onClose={() => setLimit(null)} />}
+        {limit !== null && <LimitPopup seconds={limit} onClose={() => setLimit(null)} />}
 
         <p className="foot">
           Voices by <a href="https://elevenlabs.io/" target="_blank" rel="noopener noreferrer">ElevenLabs</a>

@@ -39,7 +39,7 @@ flowchart LR
   B -->|audio| A
 ```
 
-The API route protects the key's credits: 2 recordings per IP and 50 for the whole site every 24 hours
+The API route protects the key's credits: 2 recordings per IP and 20 for the whole site every 24 hours
 (counted in Redis, IPs stored only as hashes), 500 characters per request, known voices only, and settings
 clamped to valid ranges. A failed recording does not count.
 
