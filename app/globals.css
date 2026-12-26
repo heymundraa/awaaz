@@ -99,3 +99,5 @@ button:disabled { cursor: not-allowed; }
 .github .star b { color: var(--ink); border-left: 1px solid var(--line); padding-left: 12px; margin-left: 4px; }
 .dark .github .star { color: #ff8a65; }
 @media (max-width: 500px) { .github { font-size: 12px; gap: 8px 20px; } }
+.group { margin-top: 14px; font-size: 12px; opacity: 0.75; }
+.group + .keys { margin-top: 8px; }

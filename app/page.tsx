@@ -166,14 +166,21 @@ export default function Home() {
 
             <section className="panel" aria-label={t.voice}>
               <h2 className="title">{t.voice}</h2>
-              <div className="keys" role="radiogroup" aria-label="Voice">
-                {VOICES.map((v) => (
-                  <div key={v.id} className="voice-cell">
-                    <button type="button" role="radio" aria-checked={v.id === settings.voice_id} title={v.description}
-                      className="key" onClick={() => setSettings({ ...settings, voice_id: v.id })}>
-                      {v.name}
-                    </button>
-                    <button type="button" className="hear" onClick={() => hear(v.id)} aria-label={`${t.hear}: ${v.name}`} title={t.hear}>▶</button>
+              <div role="radiogroup" aria-label={t.voice}>
+                {[true, false].map((hindi) => (
+                  <div key={String(hindi)}>
+                    <h3 className="group">{hindi ? 'हिंदी' : 'English'}</h3>
+                    <div className="keys">
+                      {VOICES.filter((v) => Boolean(v.hindi) === hindi).map((v) => (
+                        <div key={v.id} className="voice-cell">
+                          <button type="button" role="radio" aria-checked={v.id === settings.voice_id} title={v.description}
+                            className="key" onClick={() => setSettings({ ...settings, voice_id: v.id })}>
+                            {v.name}
+                          </button>
+                          <button type="button" className="hear" onClick={() => hear(v.id)} aria-label={`${t.hear}: ${v.name}`} title={t.hear}>▶</button>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ))}
               </div>

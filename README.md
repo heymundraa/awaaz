@@ -15,7 +15,7 @@
 ## Features
 
 - Cassette deck with spinning reels
-- Nine voices on radio-style keys
+- Fifteen voices on radio-style keys, six of them Hindi
 - Stability, style and speed on mixer faders
 - A short start-up sound, with an off switch
 - Visitor counter

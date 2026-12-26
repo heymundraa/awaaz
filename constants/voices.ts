@@ -2,6 +2,7 @@ export interface Voice {
   id: string;
   name: string;
   description: string;
+  hindi?: boolean;
 }
 
 export const VOICES: Voice[] = [
@@ -50,5 +51,40 @@ export const VOICES: Voice[] = [
     name: 'Sam', 
     description: 'Casual, approachable male voice - perfect for friendly and relatable content' 
   },
+  {
+    id: '1qEiC6qsybMkmnNdVMbK',
+    name: 'Monika',
+    description: 'Calm and natural Hindi female voice',
+    hindi: true,
+  },
+  {
+    id: 'MF4J4IDTRo0AxOO4dpFR',
+    name: 'Devi',
+    description: 'Encouraging Hindi female voice',
+    hindi: true,
+  },
+  {
+    id: 'H6QPv2pQZDcGqLwDTIJQ',
+    name: 'Kanika',
+    description: 'Soft and smooth Hindi female voice',
+    hindi: true,
+  },
+  {
+    id: 'zgqefOY5FPQ3bB7OZTVR',
+    name: 'Niraj',
+    description: 'Romantic and smooth Hindi male voice',
+    hindi: true,
+  },
+  {
+    id: 'zT03pEAEi0VHKciJODfn',
+    name: 'Raju',
+    description: 'Clear and warm Hindi male voice',
+    hindi: true,
+  },
+  {
+    id: '3AMU7jXQuQa3oRvRqUmb',
+    name: 'Viraj',
+    description: 'Rich and expressive Hindi male voice',
+    hindi: true,
+  },
 ];
-
