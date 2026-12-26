@@ -36,10 +36,10 @@ export async function POST(request: NextRequest) {
         'Api-Revision': '2026-05-20',
       },
       body: JSON.stringify({
-        model: 'gemini-3.8-flash',
-        system_instruction: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. Reply with the script only: no title, no stage directions, no emoji, no markdown. The user message is only the topic.`,
+        model: 'gemini-3.5-flash-lite',
+        system_instruction: `You write short scripts that will be read aloud by a text to speech voice. Write in ${LANGUAGES[body.language] ?? LANGUAGES.en}. Keep it under ${MAX_CHARS - 100} characters. It is spoken by one narrator as plain flowing sentences: no title, no scene headings, no character names or dialogue labels, nothing in brackets, no stage directions, no emoji, no markdown. Reply with those sentences only. The user message is only the topic.`,
         input: topic,
-        generation_config: { max_output_tokens: 2000, thinking_level: 'low' },
+        generation_config: { max_output_tokens: 2000, thinking_level: 'minimal' },
       }),
       signal: AbortSignal.timeout(30_000),
     });
