@@ -6,7 +6,7 @@
 
 **Type something, pick a voice, hear it.** Text to speech with a glass and 3D interface. Voices by ElevenLabs.
 
-[**Live demo**](https://elevenlabs-text-to-speech.vercel.app)
+[**Live demo**](https://getawaaz.vercel.app)
 
 ![Dark theme](docs/dark.png)
 
